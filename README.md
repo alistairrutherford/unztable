@@ -23,7 +23,9 @@ the arrows. A star after the name means you've changed something since loading i
   *Show the moods folder* opens it in the Finder, where you can rename, delete or share moods.
   Moods you copy in appear the next time you open the menu.
 - **Loading a mood** leaves Play, Thru, Keys Input, Latch, Buffer Length, Liv-Mem and the memory
-  alone, so a frozen loop keeps playing while you change mood.
+  alone, so a frozen loop keeps playing while you change mood. The loop keeps its notes, but it
+  plays through the current Less and Delay Dry: raise Less to thin it, and set Less to 0 % to hear
+  all of it.
 - Export names its files and clips after the mood: *UnzTable Dub Stabs 4 bars*.
 
 ## Build and install
@@ -62,6 +64,9 @@ xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/UnzTable.vst3
 
 Live has no slot for third-party MIDI effects, so UnzTable loads as an instrument with a silent
 audio output and sends its notes to the other track (PLAN.md §2).
+
+The Standalone app (`UnzTable.app`) has no transport, so in 1.0 it doesn't play the stream: it
+only passes MIDI through with Thru. Version 1.1 will add an internal clock for it (PLAN.md §10).
 
 ## Tests
 

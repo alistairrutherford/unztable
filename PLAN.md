@@ -335,18 +335,48 @@ benchmark (target < 0.2% CPU per instance).
 
 ---
 
-## 10. Open questions
+## 10. Open questions (answered 2026-12-17)
+
+Answered after v1.0 shipped with the plan's defaults. Four keep v1.0 as it is; two (3 and 5) are
+work for v1.1.
 
 1. **Name.** Keep *UnzTable* (the folder name) or choose another?
+   **Answer: keep UnzTable.** It is public now: the GitHub repository and release, the bundle ID
+   `com.alistairrutherford.unztable`, the moods folder and every saved set. A new name would
+   break all of them, and it is UnzTable's own name, not the original's.
 2. **Built-in sound.** Add a simple preview voice (pluck/sine) so UnzTable is audible on its own
    track without routing, or stay MIDI-only like ChordChimp?
+   **Answer: stay MIDI-only.** The *MIDI From* routing worked in every Live check, and it lets
+   the stream play any instrument, as ChordChimp and DrumChimp do. A voice would mean audio DSP
+   and more parameters on the end of the frozen list, for a sound nobody would keep. The
+   Standalone can send its MIDI to a synth instead (see 5).
 3. **Re-sync.** Add "re-sync every N bars" for Ratio ≠ 1 in v1, or leave it for later?
+   **Answer: add it in v1.1.** v1.0 doesn't have it. Away from 1x the stream drifts off the grid
+   for good. Re-sync would restart the gap count at every N bars' downbeat, so the drift makes
+   phrases that start on the bar. It would be parameter 77, *Re-sync*, a choice of Off, 1, 2, 4,
+   8 or 16 bars (default Off, so existing sets don't change), appended to the frozen list.
+   Export renders it too, because it runs the same engine.
 4. **Keys Input when nothing is held** with Latch off: silence (this plan) or fall back to the
    Notes pool?
+   **Answer: silence, as built.** With Latch off the keys play the stream like an arpeggiator,
+   and letting go has to stop it. Falling back to the pool would play other notes the moment
+   you let go. To keep notes going, turn Latch on (the default).
 5. **Stopped transport.** Run the stream on an internal clock when Live is stopped (useful for
    auditioning moods), or play only with the transport (this plan)?
+   **Answer: in a host, only with the transport, as built; with no transport at all, an
+   internal clock (v1.1).** In Live, playing while stopped would put notes outside the
+   Arrangement's time, and would break Liv-Mem's bar grid and Export's match with what plays.
+   But the Standalone app has no transport, so in v1.0 it never plays (it only passes MIDI
+   through with Thru). v1.1: when the host gives no position (the Standalone), run an internal
+   clock in 4/4 at a tempo set in the top bar (120 bpm by default, saved in the state, not a
+   parameter), started and stopped by Play. Nothing changes in Live.
 6. **Buffer before Less.** The buffer stores events before Less, so Less still thins a frozen loop
    (this plan). Or store after Less, so the frozen loop is exactly what was heard?
+   **Answer: before Less, as built.** With the loop frozen, Less becomes a live thinning control:
+   0 % plays the whole loop, including the notes Less dropped while it was recording. Delay Dry
+   works the same way at playback (seen in Live in Phase 8). Storing after Less would throw
+   those notes away for good. The README says that a frozen loop plays through the current Less
+   and Delay Dry.
 
 ---
 
@@ -354,7 +384,7 @@ benchmark (target < 0.2% CPU per instance).
 
 | Phase | Status | Notes |
 |---|---|---|
-| Plan | **Draft (2026-12-17)** | Awaiting answers to §10 |
+| Plan | **Done (2026-12-17)** | §10 answered after v1.0: keep the name, MIDI-only, Keys silence and the buffer before Less; v1.1 to add Re-sync (parameter 77) and an internal clock when there is no transport (the Standalone) |
 | 0. Scaffold | **Done (2026-12-17)** | **From ChordChimp:** `.gitignore`, `Tools/install.sh` (moods folder `~/Music/UnzTable/Moods`), `Tests/run_tests.sh`, `run_snapshot.sh`, `run_validation.sh`, `TestUtil.h`, the snapshot app's harness (malloc hook, image compare), `core/midiio/MidiFile.h` and `core/engine/Transport.h` (namespace `unztable`). **New:** `UnzTable.jucer` (VST3 + Standalone; instrument that takes and produces MIDI; plug-in code `Unzt`, manufacturer `ARut`, bundle `com.alistairrutherford.unztable`, version 0.1.0); `UnzTableProcessor` (silent stereo or mono out, no input bus; every MIDI event passes through unchanged, bypassed too; one program "Init"; state `<UnzTable version="1"/>`, ignoring empty, damaged or foreign data); `UnzTableEditor` (placeholder: name, version, transport and Thru light, the five section panels, the *MIDI From* hint; resizable 720×480 to 1800×1200, default 860×560; size not saved yet). **Tests:** `test_midifile` (round trip, garbage refused, Transport); snapshot app: 3 editor images, thru of notes/CC/pitch bend/SysEx at their sample positions, silent audio, layouts, state round trip, no allocation in 200 blocks, 64 instances. **Checks:** `Tests/run_tests.sh` all passed; `Tests/run_snapshot.sh` all passed; `Tools/install.sh --validate`: installed universal (arm64 + x86_64), ad-hoc signed, **pluginval strictness 10 PASS**. **In Live** (12.4.17, after a plug-in rescan; set `~/Music/Ableton/Projects/UnzTable Phase 0 Project`, driven through the ClaudeLiveBridge Remote Script): UnzTable listed under VST3 › Alistair Rutherford and loaded on a MIDI track (1 device parameter: Device On). The bridge can't launch clips, so the source was ChordChimp's Test pattern on a *Source* track. Chain: *Source* (ChordChimp) → UnzTable's track (*MIDI From: Source → ChordChimp*, armed, Monitor In) → *Drift* (*MIDI From: UnzTable → UnzTable*, armed, Monitor In). A 25-beat arrangement take recorded both UnzTable's input and Drift's input: **identical note for note**, 78 notes (C-major triads, one per beat, an eighth long, velocity 100), same start times, lengths and velocities. Drift sounded while recording. All meters at 0 after the stop. **Not checked:** the editor window in Live, and saving and reopening the set. |
 | 1. Core stream | **Done (2026-12-17)** | **Core** (`Source/core/engine`, plain C++, no allocation): `Rng.h` (PCG32, checked against the reference sequence; `StreamRng` with one sequence per draw site: Time, Pitch, Bichord, BichordInterval, Velocity, Delay, Length, Less, LivMem), `WeightedPick.h`, `Mood.h` (8 time slots n/d + weight, Ratio clamped 0.25-4 (NaN → 1), 16 note slots, the §3.2 default mood; fixed velocity 100, channel 1 and length 100% of the gap until Phase 2; minimum gap 1/64 beat), `MidiEvents.h` (1,024-event list; at one sample, offs first), `StreamClock.h` (BlockSpan: start, samples per beat, started/stopped/jumped, the anchor bar; a beat's sample is `floor ((beat − start) · spb + 1e-6)`, so a beat lands on the same absolute sample at any block size; a jump is a ppq discontinuity beyond half the last block), `StreamGenerator.h` (one Time and one Pitch draw per onset, used or not; `setRatio` rescales the rest of the current gap; `holdUntil`), `NoteScheduler.h` (one sounding note and one pending off per channel × note; a note-on for a sounding note ends it on the same sample and drops its old off), `StreamEngine.h` (the block loop: start or jump → all notes off at sample 0 and restart from the bar at or before, drawing the onsets before the block without playing them; stop → all off; no weighted rhythmic value → hold, resuming at the next block's first sample; no weighted note → rests; ≤ 256 onsets a block; `requestReseed`, `requestReset` from any thread). The random sequences carry on over loops and restarts (the stream doesn't repeat); only a reseed starts them over. **Tests** (`Tests/test_stream.cpp`, 47 checks): PCG reference values; `below` and `weightedPick` uniform and weighted (chi-square, p > 0.01); 100,000 onsets follow the time and note weights (chi-square 2.8 at df 4, 6.8 at df 10), zero weights and off slots never play; note weights don't move the rhythm; Ratio 2 and 0.5 scale every gap; a Ratio change mid-gap rescales the rest of it, nothing lost or repeated; identical output at blocks of 32, 64, 441, 512, 1000 and 2048 at 44.1, 48 and 96 kHz, and the same beats across rates; reseed; start mid-bar (with and without the host's bar start) plays the bar's stream; stop, restart after a relocation, a 4-beat loop (4 wraps, offs first, passes differ), hold, rests, back-to-back retrigger, a tempo change; a fuzz of 40 runs × 1,500 random blocks (sizes 1-2048, rates, tempos, meters, ratios, pools, lengths, channels, stops, relocations, resets, reseeds): no event errors, nothing left sounding. **Checks:** `Tests/run_tests.sh` all passed, no warnings; `test_stream` also clean under ASan + UBSan. The headers are listed in `UnzTable.jucer` (not compiled into the plug-in until Phase 4). |
 | 2. Bichords + Process | **Done (2026-12-17)** | **Mood:** Bichords (chance, intervals A and B clamped to ±24, Selection = chance of B; a second note outside 0-127 or at interval 0 is dropped), Velocity (1-127), Variation mode (Add / Subtract / Both) and amount (0-127; every whole step equally likely; clamped 1-127), Less, Delay (fraction of the gap; Random: uniform in 0..Delay; Dry: Mute / Play), Length (1-100% of the gap; Random: uniform in 1%..Length). Chances and fractions are 0-1 in the core (NaN → 0). **Generator:** one draw per onset from each of Bichord, BichordInterval, Velocity, Delay, Length and Less, used or not; a bichord shares its onset's velocity, delay and length; Less mutes an onset whole. **Engine:** onsets and delayed notes play in time order (a delayed note first, of equals), at most 256 a block; Dry Play sounds the onset and its delayed copy (same note: the copy retriggers it); a delay under a sample is no delay; notes last at least 5 ms (and a sample); after an anchor, the delayed notes of skipped onsets that fall in or after the block still play (so a mid-bar start matches the bar's stream). **Scheduler:** a queue of up to 256 pending note-ons, dropped on stop, jump and restart. **Two fixes found by the tests:** (1) at one sample, note-offs are now sorted by channel and note (a bichord's two offs came out in an order that depended on which block they fell due in, so block sizes differed); (2) each draw site's PCG state and sequence now come from SplitMix64 over the seed: PCG sequences sharing a state and differing only in increment showed a Pitch/Less correlation of about 3 standard errors (Less 50% let 12 of 41 onsets through); now every pair is within about 1 (n = 1,000,000). This changes every seed's stream. **Tests:** `Tests/FakeHost.h` (the fake host and chi-square helpers, moved out of `test_stream.cpp`; critical values to df 20); `test_stream.cpp` + a site-correlation check (36 pairs, |r| < 0.007); `Tests/test_process.cpp` (33 checks): bichord chance 29.9% at 30%, B 25.1% at 25%, intervals and edge cases, both notes on one sample with one velocity and one end; every velocity range and clamp, uniform at Both ±10 (chi-square 28.1, df 20); Less 40.0% at 40%, 100% silent with the rhythm running, only removes onsets, mutes bichords whole; Delay 50% exact, Random spread 0.2-49.4%, Dry Play doubles each onset and ends the dry note at the copy, 0% with Dry Play is plain, 100% lands on the next onset, a stop drops waiting notes; Length 50% exact, Random spread 1.8-49.4%, the 5 ms floor (240 samples at 48 kHz); no Process setting moves an onset's beat or note; identical output with everything on at blocks of 32, 441, 512 and 2048; a mid-bar start with delays; a fuzz over every parameter (40 runs × 1,500 blocks): no event errors, nothing left sounding. **Checks:** `Tests/run_tests.sh` all 88 passed, no warnings; `test_stream` and `test_process` clean under ASan + UBSan. |
