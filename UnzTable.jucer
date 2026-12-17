@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<JUCERPROJECT id="UnztPj" name="UnzTable" projectType="audioplug" useAppConfig="0"
+              addUsingNamespaceToJuceHeader="0" jucerFormatVersion="1" version="1.0.0"
+              companyName="Alistair Rutherford" companyWebsite="https://github.com/alistairrutherford/unztable"
+              bundleIdentifier="com.alistairrutherford.unztable"
+              pluginFormats="buildVST3,buildStandalone" pluginCharacteristicsValue="pluginIsSynth,pluginWantsMidiIn,pluginProducesMidiOut"
+              pluginName="UnzTable" pluginDesc="An endless, changing stream of notes: a MIDI generator"
+              pluginManufacturer="Alistair Rutherford" pluginManufacturerCode="ARut"
+              pluginCode="Unzt" pluginVST3Category="Instrument,Tools"
+              cppLanguageStandard="17">
+  <MAINGROUP id="uzMain" name="UnzTable">
+    <GROUP id="uzSrc0" name="Source">
+      <GROUP id="uzGrp1" name="core/engine">
+        <FILE id="uzF001" name="Transport.h" compile="0" resource="0" file="Source/core/engine/Transport.h"/>
+        <FILE id="uzF002" name="Rng.h" compile="0" resource="0" file="Source/core/engine/Rng.h"/>
+        <FILE id="uzF003" name="WeightedPick.h" compile="0" resource="0" file="Source/core/engine/WeightedPick.h"/>
+        <FILE id="uzF004" name="Mood.h" compile="0" resource="0" file="Source/core/engine/Mood.h"/>
+        <FILE id="uzF005" name="MidiEvents.h" compile="0" resource="0" file="Source/core/engine/MidiEvents.h"/>
+        <FILE id="uzF006" name="StreamClock.h" compile="0" resource="0" file="Source/core/engine/StreamClock.h"/>
+        <FILE id="uzF007" name="StreamGenerator.h" compile="0" resource="0" file="Source/core/engine/StreamGenerator.h"/>
+        <FILE id="uzF008" name="NoteScheduler.h" compile="0" resource="0" file="Source/core/engine/NoteScheduler.h"/>
+        <FILE id="uzF009" name="StreamEngine.h" compile="0" resource="0" file="Source/core/engine/StreamEngine.h"/>
+        <FILE id="uzF010" name="MemoryBuffer.h" compile="0" resource="0" file="Source/core/engine/MemoryBuffer.h"/>
+        <FILE id="uzF011" name="KeysInput.h" compile="0" resource="0" file="Source/core/engine/KeysInput.h"/>
+        <FILE id="uzF012" name="Scales.h" compile="0" resource="0" file="Source/core/engine/Scales.h"/>
+        <FILE id="uzF013" name="OfflineRenderer.h" compile="0" resource="0" file="Source/core/engine/OfflineRenderer.h"/>
+        <FILE id="uzF014" name="FactoryMoods.h" compile="0" resource="0" file="Source/core/engine/FactoryMoods.h"/>
+      </GROUP>
+      <GROUP id="uzGrp4" name="core/midiio">
+        <FILE id="uzF020" name="MidiFile.h" compile="0" resource="0" file="Source/core/midiio/MidiFile.h"/>
+      </GROUP>
+      <GROUP id="uzGrp2" name="plugin">
+        <FILE id="uzF040" name="UnzTableProcessor.h" compile="0" resource="0" file="Source/plugin/UnzTableProcessor.h"/>
+        <FILE id="uzF041" name="UnzTableProcessor.cpp" compile="1" resource="0" file="Source/plugin/UnzTableProcessor.cpp"/>
+        <FILE id="uzF042" name="Parameters.h" compile="0" resource="0" file="Source/plugin/Parameters.h"/>
+        <FILE id="uzF043" name="Parameters.cpp" compile="1" resource="0" file="Source/plugin/Parameters.cpp"/>
+        <FILE id="uzF044" name="MoodLibrary.h" compile="0" resource="0" file="Source/plugin/MoodLibrary.h"/>
+        <FILE id="uzF045" name="MoodLibrary.cpp" compile="1" resource="0" file="Source/plugin/MoodLibrary.cpp"/>
+      </GROUP>
+      <GROUP id="uzGrp3" name="ui">
+        <FILE id="uzF060" name="UnzTableEditor.h" compile="0" resource="0" file="Source/ui/UnzTableEditor.h"/>
+        <FILE id="uzF061" name="UnzTableEditor.cpp" compile="1" resource="0" file="Source/ui/UnzTableEditor.cpp"/>
+        <FILE id="uzF062" name="Skin.h" compile="0" resource="0" file="Source/ui/Skin.h"/>
+        <FILE id="uzF063" name="Skin.cpp" compile="1" resource="0" file="Source/ui/Skin.cpp"/>
+        <FILE id="uzF064" name="InfoView.h" compile="0" resource="0" file="Source/ui/InfoView.h"/>
+        <FILE id="uzF065" name="InfoView.cpp" compile="1" resource="0" file="Source/ui/InfoView.cpp"/>
+        <FILE id="uzF066" name="Controls.h" compile="0" resource="0" file="Source/ui/Controls.h"/>
+        <FILE id="uzF067" name="Controls.cpp" compile="1" resource="0" file="Source/ui/Controls.cpp"/>
+        <FILE id="uzF068" name="Sections.h" compile="0" resource="0" file="Source/ui/Sections.h"/>
+        <FILE id="uzF069" name="Sections.cpp" compile="1" resource="0" file="Source/ui/Sections.cpp"/>
+      </GROUP>
+    </GROUP>
+  </MAINGROUP>
+  <MODULES>
+    <MODULE id="juce_audio_basics" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_audio_devices" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_audio_formats" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_audio_plugin_client" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_audio_processors" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_audio_processors_headless" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_audio_utils" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_core" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_data_structures" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_events" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_graphics" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_gui_basics" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+    <MODULE id="juce_gui_extra" showAllCode="1" useLocalCopy="0" useGlobalPath="0"/>
+  </MODULES>
+  <JUCEOPTIONS JUCE_STRICT_REFCOUNTEDPOINTER="1" JUCE_VST3_CAN_REPLACE_VST2="0" JUCE_WEB_BROWSER="0"
+               JUCE_USE_CURL="0"/>
+  <EXPORTFORMATS>
+    <XCODE_MAC targetFolder="Builds/MacOSX">
+      <CONFIGURATIONS>
+        <CONFIGURATION isDebug="1" name="Debug" targetName="UnzTable" macOSDeploymentTarget="12.0" osxArchitecture="Standard"/>
+        <CONFIGURATION isDebug="0" name="Release" targetName="UnzTable" macOSDeploymentTarget="12.0" osxArchitecture="Standard"/>
+      </CONFIGURATIONS>
+      <MODULEPATHS>
+        <MODULEPATH id="juce_audio_basics" path="/Users/alistairrutherford/Development/JUCE/modules"/>
+        <MODULEPATH id="juce_audio_devices" path="/Users/alistairrutherford/Development/JUCE/modules"/>
+        <MODULEPATH id="juce_audio_formats" path="/Users/alistairrutherford/Development/JUCE/modules"/>
+        <MODULEPATH id="juce_audio_plugin_client" path="/Users/alistairrutherford/Development/JUCE/modules"/>
+        <MODULEPATH id="juce_audio_processors" path="/Users/alistairrutherford/Development/JUCE/modules"/>
+        <MODULEPATH id="juce_audio_processors_headless" path="/Users/alistairrutherford/Development/JUCE/modules"/>
+        <MODULEPATH id="juce_audio_utils" path="/Users/alistairrutherford/Development/JUCE/modules"/>
+        <MODULEPATH id="juce_core" path="/Users/alistairrutherford/Development/JUCE/modules"/>
+        <MODULEPATH id="juce_data_structures" path="/Users/alistairrutherford/Development/JUCE/modules"/>
+        <MODULEPATH id="juce_events" path="/Users/alistairrutherford/Development/JUCE/modules"/>
+        <MODULEPATH id="juce_graphics" path="/Users/alistairrutherford/Development/JUCE/modules"/>
+        <MODULEPATH id="juce_gui_basics" path="/Users/alistairrutherford/Development/JUCE/modules"/>
+        <MODULEPATH id="juce_gui_extra" path="/Users/alistairrutherford/Development/JUCE/modules"/>
+      </MODULEPATHS>
+    </XCODE_MAC>
+  </EXPORTFORMATS>
+</JUCERPROJECT>

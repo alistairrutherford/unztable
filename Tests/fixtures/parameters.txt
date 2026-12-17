@@ -1,0 +1,76 @@
+0 play | Play | 2 steps | default On | 0 .. 1
+1 thru | Thru | 2 steps | default Off | 0 .. 1
+2 keysInput | Keys Input | 2 steps | default Off | 0 .. 1
+3 latch | Latch | 2 steps | default On | 0 .. 1
+4 ratio | Ratio | 2147483647 steps | default 1.00x | 0.25 .. 4
+5 time1Num | Time 1 Num | 16 steps | default 1 | 1 .. 16
+6 time1Den | Time 1 Den | 12 steps | default 1/16 | 0 .. 11
+7 time1Weight | Time 1 Weight | 101 steps | default 100 | 0 .. 100
+8 time2Num | Time 2 Num | 16 steps | default 1 | 1 .. 16
+9 time2Den | Time 2 Den | 12 steps | default 1/8 | 0 .. 11
+10 time2Weight | Time 2 Weight | 101 steps | default 60 | 0 .. 100
+11 time3Num | Time 3 Num | 16 steps | default 3 | 1 .. 16
+12 time3Den | Time 3 Den | 12 steps | default 1/16 | 0 .. 11
+13 time3Weight | Time 3 Weight | 101 steps | default 30 | 0 .. 100
+14 time4Num | Time 4 Num | 16 steps | default 1 | 1 .. 16
+15 time4Den | Time 4 Den | 12 steps | default 1/12 | 0 .. 11
+16 time4Weight | Time 4 Weight | 101 steps | default 20 | 0 .. 100
+17 time5Num | Time 5 Num | 16 steps | default 1 | 1 .. 16
+18 time5Den | Time 5 Den | 12 steps | default 1/4 | 0 .. 11
+19 time5Weight | Time 5 Weight | 101 steps | default 15 | 0 .. 100
+20 time6Num | Time 6 Num | 16 steps | default 1 | 1 .. 16
+21 time6Den | Time 6 Den | 12 steps | default 1/32 | 0 .. 11
+22 time6Weight | Time 6 Weight | 101 steps | default 0 | 0 .. 100
+23 time7Num | Time 7 Num | 16 steps | default 1 | 1 .. 16
+24 time7Den | Time 7 Den | 12 steps | default 1/6 | 0 .. 11
+25 time7Weight | Time 7 Weight | 101 steps | default 0 | 0 .. 100
+26 time8Num | Time 8 Num | 16 steps | default 1 | 1 .. 16
+27 time8Den | Time 8 Den | 12 steps | default 1/2 | 0 .. 11
+28 time8Weight | Time 8 Weight | 101 steps | default 0 | 0 .. 100
+29 note1 | Note 1 | 129 steps | default C3 | -1 .. 127
+30 note1Weight | Note 1 Weight | 101 steps | default 100 | 0 .. 100
+31 note2 | Note 2 | 129 steps | default D#3 | -1 .. 127
+32 note2Weight | Note 2 Weight | 101 steps | default 100 | 0 .. 100
+33 note3 | Note 3 | 129 steps | default F3 | -1 .. 127
+34 note3Weight | Note 3 Weight | 101 steps | default 100 | 0 .. 100
+35 note4 | Note 4 | 129 steps | default G3 | -1 .. 127
+36 note4Weight | Note 4 Weight | 101 steps | default 100 | 0 .. 100
+37 note5 | Note 5 | 129 steps | default A#3 | -1 .. 127
+38 note5Weight | Note 5 Weight | 101 steps | default 100 | 0 .. 100
+39 note6 | Note 6 | 129 steps | default C4 | -1 .. 127
+40 note6Weight | Note 6 Weight | 101 steps | default 100 | 0 .. 100
+41 note7 | Note 7 | 129 steps | default D#4 | -1 .. 127
+42 note7Weight | Note 7 Weight | 101 steps | default 100 | 0 .. 100
+43 note8 | Note 8 | 129 steps | default F4 | -1 .. 127
+44 note8Weight | Note 8 Weight | 101 steps | default 100 | 0 .. 100
+45 note9 | Note 9 | 129 steps | default G4 | -1 .. 127
+46 note9Weight | Note 9 Weight | 101 steps | default 100 | 0 .. 100
+47 note10 | Note 10 | 129 steps | default A#4 | -1 .. 127
+48 note10Weight | Note 10 Weight | 101 steps | default 100 | 0 .. 100
+49 note11 | Note 11 | 129 steps | default C5 | -1 .. 127
+50 note11Weight | Note 11 Weight | 101 steps | default 100 | 0 .. 100
+51 note12 | Note 12 | 129 steps | default Off | -1 .. 127
+52 note12Weight | Note 12 Weight | 101 steps | default 0 | 0 .. 100
+53 note13 | Note 13 | 129 steps | default Off | -1 .. 127
+54 note13Weight | Note 13 Weight | 101 steps | default 0 | 0 .. 100
+55 note14 | Note 14 | 129 steps | default Off | -1 .. 127
+56 note14Weight | Note 14 Weight | 101 steps | default 0 | 0 .. 100
+57 note15 | Note 15 | 129 steps | default Off | -1 .. 127
+58 note15Weight | Note 15 Weight | 101 steps | default 0 | 0 .. 100
+59 note16 | Note 16 | 129 steps | default Off | -1 .. 127
+60 note16Weight | Note 16 Weight | 101 steps | default 0 | 0 .. 100
+61 bichordChance | Bichord Chance | 2147483647 steps | default 0.0 % | 0 .. 100
+62 intervalA | Interval A | 49 steps | default +7 st | -24 .. 24
+63 intervalB | Interval B | 49 steps | default +12 st | -24 .. 24
+64 bichordSelection | Selection | 2147483647 steps | default 0.0 % | 0 .. 100
+65 velocity | Velocity | 127 steps | default 100 | 1 .. 127
+66 varMode | Var Mode | 3 steps | default Both | 0 .. 2
+67 varAmount | Var Amount | 128 steps | default 0 | 0 .. 127
+68 less | Less | 2147483647 steps | default 0.0 % | 0 .. 100
+69 delay | Delay | 2147483647 steps | default 0.0 % | 0 .. 100
+70 delayRandom | Delay Random | 2 steps | default Off | 0 .. 1
+71 delayDry | Delay Dry | 2 steps | default Mute | 0 .. 1
+72 length | Length | 2147483647 steps | default 100.0 % | 1 .. 100
+73 lengthRandom | Length Random | 2 steps | default Off | 0 .. 1
+74 bufferLength | Buffer Length | 5 steps | default 4 bars | 0 .. 4
+75 livMem | Liv-Mem | 2147483647 steps | default 0.0 % | 0 .. 100
