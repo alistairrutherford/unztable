@@ -1,4 +1,4 @@
-// The host parameters (PLAN.md §4): 76, in the plan's order. **Frozen** since Phase 4: Live
+// The host parameters (PLAN.md §4): 77, in the plan's order (Re-sync, the 77th, appended in 1.1). **Frozen** since Phase 4: Live
 // keeps a plug-in's parameter list in its sets (§2, point 5), so IDs, order, ranges and
 // defaults never change; new parameters are only ever appended. Tests/fixtures/parameters.txt
 // holds the list, and the snapshot test fails on any change but an append.
@@ -30,11 +30,12 @@ namespace unztable
                                   delay = "delay", delayRandom = "delayRandom", delayDry = "delayDry", length = "length",
                                   lengthRandom = "lengthRandom";
         inline const juce::String bufferLength = "bufferLength", livMem = "livMem";
+        inline const juce::String resync = "resync";   // v1.1, appended
     }
 
     struct Parameters
     {
-        static constexpr int count = 76;
+        static constexpr int count = 77;
         static constexpr int versionHint = 1;
 
         static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
@@ -48,7 +49,7 @@ namespace unztable
         // Moods (PLAN.md §3.6): every parameter but Play, Thru, Keys Input, Latch and the Memory
         // section (Buffer Length, Liv-Mem), so a mood leaves the performance and the buffer alone.
         static bool isMoodParameter (const juce::String& id);
-        static constexpr int moodParameterCount = 70;
+        static constexpr int moodParameterCount = 71;
 
         // A mood's values for the mood parameters, as plain values (a choice's index, a bool's
         // 0 or 1, a percentage 0-100), in the parameters' order.
@@ -96,5 +97,6 @@ namespace unztable
         const std::atomic<float>* lengthRandom_ = nullptr;
         const std::atomic<float>* bufferLength_ = nullptr;
         const std::atomic<float>* livMem_ = nullptr;
+        const std::atomic<float>* resync_ = nullptr;
     };
 }

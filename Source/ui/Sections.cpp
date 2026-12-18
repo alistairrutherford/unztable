@@ -347,9 +347,17 @@ namespace unztable::ui
 
     //==============================================================================================
     TopBar::TopBar (UnzTableProcessor& p, const Style& s, std::function<void()> onReseed, std::function<void()> onSkin)
-        : exportHandle (p, s), moodBar (p, s), style (s)
+        : exportHandle (p, s), moodBar (p, s), processor (p), style (s)
     {
         addAndMakeVisible (moodBar);
+        tempo.setComponentID ("ui.tempo");
+        tempo.setSliderStyle (juce::Slider::LinearBarVertical);
+        tempo.setRange (UnzTableProcessor::minClockBpm, UnzTableProcessor::maxClockBpm, 1.0);
+        tempo.setTextValueSuffix (" bpm");
+        tempo.setDoubleClickReturnValue (true, UnzTableProcessor::defaultClockBpm);
+        tempo.setValue (p.getClockBpm(), juce::dontSendNotification);
+        tempo.onValueChange = [this] { processor.setClockBpm (tempo.getValue()); };
+        addChildComponent (tempo);
         reseed.setComponentID ("ui.reseed");
         skin.setComponentID ("ui.skin");
         transportArea.setComponentID ("display.transport");
@@ -362,8 +370,17 @@ namespace unztable::ui
         addAndMakeVisible (exportHandle);
     }
 
-    void TopBar::setState (bool streamPlaying, bool transportPlaying, float outLight, const juce::String& skinName)
+    void TopBar::setState (bool streamPlaying, bool transportPlaying, float outLight, const juce::String& skinName,
+                           bool internalClock)
     {
+        if (internalClock != tempo.isVisible())
+        {
+            tempo.setVisible (internalClock);
+            resized();
+            repaint();
+        }
+        if (internalClock && ! tempo.isMouseButtonDown() && tempo.getValue() != processor.getClockBpm())
+            tempo.setValue (processor.getClockBpm(), juce::dontSendNotification);   // a restored state
         const auto skinText = skinName == "light" ? "Light" : "Dark";
         if (streamPlaying == stream && transportPlaying == transport && outLight == light && skin.getButtonText() == skinText)
             return;
@@ -390,8 +407,16 @@ namespace unztable::ui
         if (showVersion)
             r.removeFromLeft (56);
         r.removeFromLeft (8);
-        const int transportWidth = 96;
-        moodBar.setBounds (r.removeFromLeft (juce::jlimit (160, 260, r.getWidth() - transportWidth)));
+        // The Standalone's tempo goes before the transport: the mood bar gives up a little room.
+        const int tempoWidth = tempo.isVisible() ? 8 + 72 + 8 : 0;
+        const int transportWidth = 96 + tempoWidth;
+        moodBar.setBounds (r.removeFromLeft (juce::jlimit (tempo.isVisible() ? 140 : 160, 260, r.getWidth() - transportWidth)));
+        if (tempo.isVisible())
+        {
+            r.removeFromLeft (8);
+            tempo.setBounds (r.removeFromLeft (72).withSizeKeepingCentre (72, 24));
+            r.removeFromLeft (8);
+        }
         transportArea.setBounds (r.removeFromRight (juce::jmin (150, juce::jmax (0, r.getWidth()))));
     }
 
@@ -426,10 +451,12 @@ namespace unztable::ui
     //==============================================================================================
     TimePanel::TimePanel (Bindings& b, const Style& s)
         : Panel (s, "TIME"), slots (b, s, SlotRow::Kind::time, 0, numTimeSlots),
-          ratio (b, s, ids::ratio, "Ratio", true, ParamControl::Look::knob)
+          ratio (b, s, ids::ratio, "Ratio", true, ParamControl::Look::knob),
+          resync (b, s, ids::resync, "Re-sync")
     {
         addAndMakeVisible (slots);
         addAndMakeVisible (ratio);
+        addAndMakeVisible (resync);
     }
 
     void TimePanel::resized()
@@ -438,6 +465,9 @@ namespace unztable::ui
         auto knob = r.removeFromRight (juce::jlimit (60, 84, r.getWidth() / 4));
         r.removeFromRight (gap + 2);
         slots.setBounds (r);
+        // Re-sync in the header (as Pitch's Keys, Latch and Fill), over the knob it goes with.
+        resync.setCaptionLeft (50);
+        resync.setBounds (header().withTrimmedTop (-1).removeFromRight (50 + 76));
         ratio.setBounds (knob.withSizeKeepingCentre (knob.getWidth(), juce::jmin (knob.getHeight(), knob.getWidth() + 40)));
     }
 

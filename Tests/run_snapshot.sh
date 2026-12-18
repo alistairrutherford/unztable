@@ -5,6 +5,7 @@
 #
 #   Tests/run_snapshot.sh            # compare
 #   Tests/run_snapshot.sh --update   # write new reference images (after a deliberate UI change)
+#   Tests/run_snapshot.sh --readme   # also copy the README's picture to docs/screenshot.png
 #
 # The images of each run are in Tests/build/snapshot.
 set -euo pipefail
@@ -18,4 +19,14 @@ xcodebuild -project "$HERE/Snapshot/Builds/MacOSX/UnzTableSnapshot.xcodeproj" -c
     | grep -E "error:|BUILD (SUCCEEDED|FAILED)" | sort -u
 
 cd "$HERE"
-"$HERE/Snapshot/Builds/MacOSX/build/Release/UnzTableSnapshot" fixtures/snapshot build/snapshot "$@"
+README=0
+ARGS=()
+for a in "$@"; do
+    if [ "$a" = "--readme" ]; then README=1; else ARGS+=("$a"); fi
+done
+"$HERE/Snapshot/Builds/MacOSX/build/Release/UnzTableSnapshot" fixtures/snapshot build/snapshot ${ARGS[@]+"${ARGS[@]}"}
+if [ "$README" = 1 ]; then
+    mkdir -p "$HERE/../docs"
+    cp "$HERE/build/snapshot/readme.png" "$HERE/../docs/screenshot.png"
+    echo "README picture: docs/screenshot.png"
+fi

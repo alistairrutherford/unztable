@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.1.0 (2026-12-18)
+
+### Added
+
+- **Re-sync** (parameter 77, appended to the list): every 1, 2, 4, 8 or 16 bars the stream lands
+  on the downbeat again, however Ratio and the values have moved it. The gap that would cross the
+  downbeat is cut short; the notes drawn are the same as without it. It is part of a mood (factory
+  moods and 1.0 mood files load it Off) and Export renders it. Off by default, so 1.0 sets play
+  as before. It sits in the Time panel's header. In a set saved with 1.0, Live keeps that set's
+  list of 76 parameters, so Re-sync is set in the plug-in window there; a new UnzTable lists it.
+- **The Standalone plays:** with no host transport, the app runs its own clock in 4/4, from bar 1
+  whenever Play turns on. A tempo control (40-240 bpm, 120 by default) appears in the top bar,
+  and the tempo is saved with the state. In a plug-in host nothing changes (a position without a
+  beat position, as JUCE's Standalone player gives, counts as no transport).
+- A screenshot in the README.
+
 ## 1.0.0 (2026-12-17)
 
 The first version: a universal macOS VST3 (and Standalone), signed ad hoc, not notarized.

@@ -18,6 +18,8 @@ namespace unztable::ui
             { "ui.moodNext", "Next mood", "Loads the mood after this one in the list." },
             { "ui.reseed", "Reseed", "Starts the stream over with a new random seed. The seed is saved with the set, so a stream you like comes back." },
             { "ui.skin", "Skin", "Dark or light." },
+            { "ui.tempo", "Tempo",
+              "The Standalone's own clock (it has no host transport): drag up or down, double-click for 120. Play starts the stream from bar 1, in 4/4." },
             { "display.transport", "Transport", "Whether the stream is playing: with the host's transport, Play on and the device on." },
 
             // ---- Time ----------------------------------------------------------------------------
@@ -27,6 +29,8 @@ namespace unztable::ui
             { "timeDen", "Time denominator", "The value's denominator: click for a menu. 12, 24 and 6 are triplets; 5 and 7 quintuplets and septuplets." },
             { "ratio", "Ratio",
               "Scales every rhythmic value together: 2x slower, 0.5x faster. Not 1x, the stream drifts off the grid: the accelerando feel." },
+            { "resync", "Re-sync",
+              "Every N bars the stream lands on the downbeat again, however Ratio and the values have moved it: the gap that would cross it is cut short. Off: it drifts freely." },
 
             // ---- Pitch ---------------------------------------------------------------------------
             { "noteWeight", "Note weight", "How often this note is picked: drag up and down, or across the bars to draw. Double-click: its default." },

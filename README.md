@@ -4,8 +4,10 @@ A macOS VST3 MIDI generator for Ableton Live 12: an endless, always-changing str
 from a *mood* (weighted rhythmic values and notes, double hits, velocity, timing and length
 variation), with a memory that can freeze the stream into a loop. See [PLAN.md](PLAN.md).
 
-**Version 1.0.0** ([CHANGELOG.md](CHANGELOG.md)). The plug-in plays the stream with Live's
-transport. It has 76 parameters, Keys Input, Thru, moods and Export, and its window has every
+![UnzTable's window, playing the Glass Arpeggio mood: the Time and Pitch pools as weight bars, Bichords, Process, Memory with its loop, and the trace of live and memory notes](docs/screenshot.png)
+
+**Version 1.1.0** ([CHANGELOG.md](CHANGELOG.md)). The plug-in plays the stream with Live's
+transport, and the Standalone app on its own clock. It has 77 parameters, Keys Input, Thru, moods and Export, and its window has every
 control: the time and note pools as weight bars, Bichords, Process, Memory with Liv-Mem and the
 loop, a trace of the last 4 bars, dark and light skins, and an Info View strip that explains
 whatever is under the mouse. Live's device panel lists a plug-in's parameters only up to 64, so
@@ -27,6 +29,17 @@ the arrows. A star after the name means you've changed something since loading i
   plays through the current Less and Delay Dry: raise Less to thin it, and set Less to 0 % to hear
   all of it.
 - Export names its files and clips after the mood: *UnzTable Dub Stabs 4 bars*.
+
+## Re-sync
+
+With Ratio off 1x, or uneven values, the stream drifts off the bar: that's the point. *Re-sync*
+(in the Time panel's header) brings it back every 1, 2, 4, 8 or 16 bars: the note that would
+cross the downbeat is cut short and the next one lands on it. The notes themselves are the same as
+without it. It belongs to the mood, and Export renders it too. Off by default.
+
+In a set saved with 1.0, Live keeps the parameter list it saved (76), so Re-sync isn't in Live's
+list for that UnzTable: set it in the plug-in window, where it works and is saved with the set. To
+automate it, put a new UnzTable on the track (load a mood to carry the settings over).
 
 ## Build and install
 
@@ -65,8 +78,11 @@ xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/UnzTable.vst3
 Live has no slot for third-party MIDI effects, so UnzTable loads as an instrument with a silent
 audio output and sends its notes to the other track (PLAN.md §2).
 
-The Standalone app (`UnzTable.app`) has no transport, so in 1.0 it doesn't play the stream: it
-only passes MIDI through with Thru. Version 1.1 will add an internal clock for it (PLAN.md §10).
+The Standalone app (`UnzTable.app`) has no transport, so it plays on its own clock, in 4/4: set
+the tempo in the top bar (drag it up or down, double-click for 120 bpm), and Play starts the
+stream from bar 1. Pick its MIDI output in *Options → Audio/MIDI Settings*. The tempo is saved
+with the app's state. In Live, the tempo control doesn't appear: the stream always follows Live's
+transport.
 
 ## Tests
 
@@ -80,6 +96,7 @@ Tests/run_snapshot.sh
 
 - `run_tests.sh`: the core tests (plain C++, no JUCE).
 - `run_snapshot.sh`: the processor and editor in a console app (editor images, MIDI thru,
-  layouts, state, no allocation on the audio thread, Export, moods). `--update` rewrites the reference images
-  in `Tests/fixtures/snapshot` after a deliberate UI change.
+  layouts, state, no allocation on the audio thread, Export, moods, Re-sync, the Standalone's
+  clock). `--update` rewrites the reference images in `Tests/fixtures/snapshot` after a deliberate
+  UI change; `--readme` also copies the README's picture to `docs/screenshot.png`.
 - `run_validation.sh`: `pluginval` on the installed VST3 (`install.sh --validate` runs it).

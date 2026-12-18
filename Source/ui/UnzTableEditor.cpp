@@ -197,7 +197,8 @@ namespace unztable
         const auto notes = processor.notesOut.load (std::memory_order_relaxed);
         outLight = notes != lastNotes ? 1.0f : juce::jmax (0.0f, outLight - 0.08f);
         lastNotes = notes;
-        topBar.setState (streamPlaying, processor.transportPlaying.load (std::memory_order_relaxed), outLight, skinName());
+        topBar.setState (streamPlaying, processor.transportPlaying.load (std::memory_order_relaxed), outLight, skinName(),
+                        processor.usesInternalClock());
         topBar.exportHandle.refresh();
         topBar.moodBar.refresh();
 

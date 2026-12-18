@@ -9,6 +9,12 @@
 //
 // A Ratio change rescales what is left of the current gap (setRatio), so the stream speeds up
 // or slows down from where it is, without losing or repeating an onset.
+//
+// Re-sync (setResync, v1.1): with a period of R beats, a gap that would carry the stream past the
+// next multiple of R (counted from beat 0) is cut short, so the next onset is exactly on it. A
+// gap ending less than minGapBeats before it is stretched to it, so no onset lands just before
+// the downbeat. The onset's delay and length follow its gap as cut. The draws are the same, so
+// re-sync moves onsets without changing which values and notes are drawn.
 #pragma once
 
 #include "Mood.h"
@@ -16,7 +22,9 @@
 #include "WeightedPick.h"
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdint>
+#include <limits>
 
 namespace unztable
 {
@@ -51,8 +59,31 @@ namespace unztable
         void anchor (double beat, double ratio) noexcept
         {
             nextBeat = beat;
+            lastBeat = beat;
             currentRatio = ratio;
             running = true;
+        }
+
+        // Re-sync every `beats` (0: off), from `now` on: the current gap is cut at the next
+        // multiple if it now crosses one.
+        void setResync (double beats, double now) noexcept
+        {
+            const double r = std::isfinite (beats) && beats > 0.0 ? beats : 0.0;
+            if (r == resyncBeats)
+                return;
+            resyncBeats = r;
+            clampToResync (now);
+        }
+
+        double getResyncBeats() const noexcept { return resyncBeats; }
+
+        // The first multiple of the re-sync period after `beat` (one within minGapBeats after it
+        // counts as reached), or infinity with re-sync off.
+        double resyncAfter (double beat) const noexcept
+        {
+            if (resyncBeats <= 0.0)
+                return std::numeric_limits<double>::infinity();
+            return (std::floor ((beat + Mood::minGapBeats) / resyncBeats) + 1.0) * resyncBeats;
         }
 
         void stop() noexcept { running = false; }
@@ -67,6 +98,7 @@ namespace unztable
             if (running && nextBeat > now && currentRatio > 0.0)
                 nextBeat = now + (nextBeat - now) * (ratio / currentRatio);
             currentRatio = ratio;
+            clampToResync (now);
         }
 
         // With nothing to play (no rhythmic value has weight), hold the stream: the next onset
@@ -106,6 +138,8 @@ namespace unztable
                                          : Mood::minGapBeats;
             if (o.gapBeats < Mood::minGapBeats)
                 o.gapBeats = Mood::minGapBeats;
+            if (const double downbeat = resyncAfter (o.beat); o.beat + o.gapBeats > downbeat - Mood::minGapBeats)
+                o.gapBeats = downbeat - o.beat;
 
             o.noteSlot = weightedPick (noteWeights.data(), numNoteSlots, uPitch);
             o.note = o.noteSlot >= 0 ? mood.notes[static_cast<size_t> (o.noteSlot)].note : -1;
@@ -129,13 +163,24 @@ namespace unztable
 
             o.muted = uLess < unit (mood.less);
 
+            lastBeat = o.beat;
             nextBeat += o.gapBeats;
             return o;
         }
 
     private:
+        // The next onset no later than the downbeat after the last one (not before `now`).
+        void clampToResync (double now) noexcept
+        {
+            if (! running || resyncBeats <= 0.0)
+                return;
+            const double downbeat = resyncAfter (lastBeat);
+            if (nextBeat > downbeat - Mood::minGapBeats && downbeat >= now)
+                nextBeat = downbeat;
+        }
+
         StreamRng rng;
-        double nextBeat = 0.0;
+        double nextBeat = 0.0, lastBeat = 0.0, resyncBeats = 0.0;
         double currentRatio = 1.0;
         bool running = false;
     };

@@ -6,7 +6,8 @@
 //   </UnzTableMood>
 //
 // A parameter a file lacks takes its default, and ids it doesn't know are ignored, so files from
-// later versions load. A mood is the 70 mood parameters only (Parameters::isMoodParameter):
+// later versions load (a 1.0 file has no Re-sync: it loads as Off). A mood is the 71 mood
+// parameters only (Parameters::isMoodParameter):
 // loading one leaves Play, Thru, Keys Input, Latch, Buffer Length, Liv-Mem and the buffer alone.
 //
 // The list: the factory moods (Init first), then the files by name. A user mood can't take a

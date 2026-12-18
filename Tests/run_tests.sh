@@ -36,6 +36,7 @@ compile_and_run test_memory
 compile_and_run test_keys
 compile_and_run test_export
 compile_and_run test_moods
+compile_and_run test_resync
 
 echo ""
 echo "All test binaries passed."

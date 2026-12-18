@@ -5,7 +5,7 @@
 //                  live and buffer notes), each compared with Tests/fixtures/snapshot/*.png (at
 //                  most 0.5% of pixels may differ by more than 24 levels: font rendering moves a
 //                  little between macOS versions)
-//   2. parameters  76, frozen: Tests/fixtures/parameters.txt lists them (index, ID, name, steps,
+//   2. parameters  77 (76 frozen since Phase 4, Re-sync appended in 1.1): Tests/fixtures/parameters.txt lists them (index, ID, name, steps,
 //                  default, range) and the list may only grow at its end; the defaults are the
 //                  default Mood's; every value has a text
 //   3. engine      the processor's notes are the core engine's, block for block, fed the same
@@ -34,6 +34,12 @@
 //                  "edited" after a change; a saved mood is a file that loads back exactly; a
 //                  factory name is refused; the mood and "edited" saved with the set; a state
 //                  from before moods is Init's; the mood bar steps and names it; the export is named by it
+//  11. re-sync     (1.1) the parameter's values, read by the engine, a note on each N-bar downbeat
+//                  at Ratio 1.06, kept by moods (Off from factory moods and 1.0 files)
+//  12. clock       (1.1) the Standalone's internal clock: nothing in a host without a transport;
+//                  the same notes as a host from beat 0 at 120 and at 90 bpm; Play off and on
+//                  restarts from bar 1; a host transport wins; the tempo's range and state; the
+//                  tempo in the top bar only on the clock, fitting at 720 px; an image of it
 //
 //   UnzTableSnapshot <fixtures dir> <output dir> [--update | --update-parameters | --no-pixels]
 //
@@ -46,6 +52,7 @@
 #include "../../Source/core/engine/FactoryMoods.h"
 #include "../../Source/ui/UnzTableEditor.h"
 #include <iostream>
+#include <set>
 #include <pthread.h>
 
 using namespace unztable;
@@ -289,7 +296,7 @@ namespace
         std::cout << "== parameters ==\n";
         UnzTableProcessor p;
         const auto& params = p.getParameters();
-        check (params.size() == Parameters::count, juce::String (params.size()) + " parameters (PLAN.md, section 4: 76)");
+        check (params.size() == Parameters::count, juce::String (params.size()) + " parameters (PLAN.md, section 4: 76, and Re-sync appended in 1.1)");
 
         juce::StringArray lines;
         bool allRanged = true;
@@ -325,7 +332,8 @@ namespace
                  && m.bichordSelection == d.bichordSelection && m.velocity == d.velocity && m.velocityMode == d.velocityMode
                  && m.velocityVariation == d.velocityVariation && m.less == d.less && m.delay == d.delay
                  && m.delayRandom == d.delayRandom && m.delayDry == d.delayDry && std::abs (m.length - d.length) < 1e-9
-                 && m.lengthRandom == d.lengthRandom && m.bufferBars == d.bufferBars && m.livMem == d.livMem;
+                 && m.lengthRandom == d.lengthRandom && m.bufferBars == d.bufferBars && m.livMem == d.livMem
+                 && m.resyncBars == d.resyncBars;
         for (size_t i = 0; i < m.time.size(); ++i)
             same &= m.time[i].numerator == d.time[i].numerator && m.time[i].denominator == d.time[i].denominator
                  && m.time[i].weight == d.time[i].weight;
@@ -781,7 +789,7 @@ namespace
                 undescribed.add (id);
         }
         check (editor->boundParameters() == all && all.size() == (size_t) Parameters::count,
-               "all 76 parameters are bound to a control (" + juce::String ((int) editor->boundParameters().size()) + ")");
+               "all " + juce::String (Parameters::count) + " parameters are bound to a control (" + juce::String ((int) editor->boundParameters().size()) + ")");
         check (undescribed.isEmpty(), "the Info View describes every parameter" + (undescribed.isEmpty() ? "" : " (not: " + undescribed.joinIntoString (", ") + ")"));
         testEditorLayout (*editor, p, UnzTableEditor::minWidth, UnzTableEditor::minHeight);
         testEditorLayout (*editor, p, UnzTableEditor::defaultWidth, UnzTableEditor::defaultHeight);
@@ -792,7 +800,7 @@ namespace
         juce::StringArray lost;
         for (const auto& key : ui::InfoView::keys())
         {
-            if (! key.startsWith ("ui.") && ! key.startsWith ("display."))
+            if ((! key.startsWith ("ui.") && ! key.startsWith ("display.")) || key == "ui.tempo")   // the tempo: Standalone only (testClock)
                 continue;
             juce::Component* c = nullptr;
             std::function<void (juce::Component&)> find = [&] (juce::Component& parent)
@@ -1176,7 +1184,7 @@ namespace
         check (tree.hasType (MoodLibrary::fileTag) && tree.getNumChildren() == Parameters::moodParameterCount
                    && tree.getProperty ("version").toString() == JucePlugin_VersionString
                    && tree.getChildWithProperty ("id", ids::livMem).isValid() == false,
-               "the file: <UnzTableMood> with the 70 mood parameters and the version, no Memory");
+               "the file: <UnzTableMood> with the " + juce::String (Parameters::moodParameterCount) + " mood parameters and the version, no Memory");
 
         const int mine = moods.current();
         moods.load (0);
@@ -1284,6 +1292,201 @@ namespace
     }
 }
 
+namespace
+{
+    //==============================================================================================
+    // v1.1: Re-sync as a parameter, and the internal clock (PLAN.md §10, questions 3 and 5).
+    std::vector<std::pair<int64_t, int>> noteOns (const Rig& r)
+    {
+        std::vector<std::pair<int64_t, int>> v;
+        for (const auto& [at, m] : r.out)
+            if (m.isNoteOn())
+                v.push_back ({ at, m.getNoteNumber() });
+        return v;
+    }
+
+    void testResyncParameter()
+    {
+        std::cout << "== re-sync ==\n";
+        Rig rig;
+        auto& p = *rig.p;
+        auto* param = p.getParameterState().getParameter (ids::resync);
+        check (param->getCurrentValueAsText() == "Off" && param->getText (1.0f, 16) == "16 bars" && param->getNumSteps() == 6,
+               "Re-sync: Off, 1 bar ... 16 bars, Off by default");
+        rig.set (ids::resync, 2.0f);   // 2 bars
+        check (p.moodFromParameters().resyncBars == 2, "the engine reads it (2 bars)");
+
+        // Ratio 1.06 with 1/8 and 3/16: an onset on every second downbeat.
+        rig.set (ids::ratio, 1.06f);
+        rig.set (ids::timeDen (0), 7.0f);   // 1/8 (index 7 of the denominators is 8)
+        rig.run (32.0, 333);
+        std::set<int64_t> at;
+        for (const auto& [sample, note] : noteOns (rig))
+            at.insert (sample);
+        bool all = true;
+        for (int bar = 0; bar < 8; bar += 2)
+            all = all && at.count ((int64_t) bar * 4 * 24000) == 1;
+        check (all && rig.errors == 0, "playing: a note on every second downbeat, at Ratio 1.06 (" + juce::String ((int) at.size()) + " onsets)");
+
+        // Moods: a factory mood sets it Off; a saved mood keeps it; a 1.0 file (none) loads Off.
+        const auto folder = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("UnzTable Resync Test");
+        folder.deleteRecursively();
+        MoodLibrary::setUserFolderForTests (folder);
+        auto& moods = p.getMoods();
+        rig.set (ids::resync, 3.0f);   // 4 bars
+        moods.save ("With Resync");
+        moods.rescan();
+        moods.load (0);
+        const bool factoryOff = p.moodFromParameters().resyncBars == 0;
+        moods.load (moods.getEntries().size() - 1);
+        const bool kept = p.moodFromParameters().resyncBars == 4;
+        auto tree = MoodLibrary::readFile (folder.getChildFile ("With Resync.xml"));
+        tree.removeChild (tree.getChildWithProperty ("id", ids::resync), nullptr);
+        if (auto xml = tree.createXml())
+            xml->writeTo (folder.getChildFile ("From One.xml"));
+        moods.rescan();
+        for (int i = 0; i < moods.getEntries().size(); ++i)
+            if (moods.getEntries()[i].name == "From One")
+                moods.load (i);
+        check (factoryOff && kept && p.moodFromParameters().resyncBars == 0 && p.getMoodName() == "From One",
+               "moods: a factory mood sets it Off, a saved mood keeps 4 bars, a 1.0 mood file (no Re-sync) loads Off");
+        folder.deleteRecursively();
+        MoodLibrary::setUserFolderForTests ({});
+    }
+
+    void testClock (const juce::File& fixtures, const juce::File& out, bool update)
+    {
+        std::cout << "== internal clock ==\n";
+        {
+            Rig host;   // a host with no transport (not the Standalone): nothing plays
+            host.p->setPlayHead (nullptr);
+            host.run (8.0, 512);
+            check (! host.p->internalClockAllowed() && ! host.p->usesInternalClock() && host.out.empty(),
+                   "in a plug-in host with no transport, nothing plays (the clock is the Standalone's only)");
+        }
+
+        // The Standalone at 120 bpm plays what a host playing from beat 0 at 120 bpm plays.
+        Rig solo, hosted;
+        solo.p->setInternalClockAllowed (true);
+        solo.p->setPlayHead (nullptr);
+        solo.run (16.0, 512);
+        hosted.run (16.0, 512);
+        const auto a = noteOns (solo), b = noteOns (hosted);
+        check (solo.p->usesInternalClock() && ! a.empty() && a == b && solo.errors == 0,
+               "the Standalone's clock at 120 bpm plays the same notes as a host from beat 0 (" + juce::String ((int) a.size()) + ")");
+
+        // Play off stops it and rewinds; Play on starts again from bar 1.
+        solo.set (ids::play, 0.0f);
+        solo.run (2.0, 512);
+        const bool silent = solo.numSounding() == 0;
+        const auto before = solo.out.size();
+        const auto restart = solo.pos;
+        solo.set (ids::play, 1.0f);
+        solo.run (1.0, 512);
+        bool onBar = false;
+        for (size_t i = before; i < solo.out.size(); ++i)
+            if (solo.out[i].second.isNoteOn())
+            {
+                onBar = solo.out[i].first == restart;
+                break;
+            }
+        check (silent && onBar && std::abs (solo.p->beatNow.load() - 1.0) < 0.05,
+               "Play off ends every note; Play on starts again from bar 1 (first note at once, beat " + juce::String (solo.p->beatNow.load(), 2) + ")");
+
+        // JUCE's Standalone player: a playhead with the time in samples only. That is no transport.
+        struct TimeOnly : juce::AudioPlayHead
+        {
+            int64_t samples = 0;
+            juce::Optional<PositionInfo> getPosition() const override
+            {
+                PositionInfo info;
+                info.setTimeInSamples (samples);
+                info.setTimeInSeconds ((double) samples / 48000.0);
+                return info;
+            }
+        } timeOnly;
+        Rig player;
+        player.p->setInternalClockAllowed (true);
+        player.p->setPlayHead (&timeOnly);
+        player.run (16.0, 512);
+        check (player.p->usesInternalClock() && noteOns (player) == b,
+               "with JUCE's Standalone playhead (time only, no ppq), the clock runs: the same notes");
+
+        // The tempo: 90 bpm plays as a host at 90 bpm does.
+        Rig slow, slowHost;
+        slow.p->setInternalClockAllowed (true);
+        slow.p->setPlayHead (nullptr);
+        slow.p->setClockBpm (90.0);
+        slow.head.bpm = slowHost.head.bpm = 90.0;   // the rigs time their runs by it
+        slow.run (8.0, 400);
+        slowHost.run (8.0, 400);
+        check (noteOns (slow) == noteOns (slowHost) && ! noteOns (slow).empty(), "at 90 bpm, the same notes as a host at 90 bpm");
+
+        // A host transport wins over the clock, even in the Standalone.
+        Rig stopped;
+        stopped.p->setInternalClockAllowed (true);
+        stopped.head.playing = false;
+        stopped.run (4.0, 512);
+        check (! stopped.p->usesInternalClock() && stopped.out.empty(), "with a host transport (stopped), the clock doesn't run");
+
+        // The tempo's range and state.
+        UnzTableProcessor p;
+        p.setClockBpm (1000.0);
+        const bool clampedHigh = p.getClockBpm() == UnzTableProcessor::maxClockBpm;
+        p.setClockBpm (std::nan (""));
+        const bool nanDefault = p.getClockBpm() == UnzTableProcessor::defaultClockBpm;
+        p.setClockBpm (97.0);
+        juce::MemoryBlock state;
+        p.getStateInformation (state);
+        UnzTableProcessor q;
+        q.setStateInformation (state.getData(), (int) state.getSize());
+        auto xml = juce::AudioProcessor::getXmlFromBinary (state.getData(), (int) state.getSize());
+        xml->removeChildElement (xml->getChildByName ("Clock"), true);
+        juce::MemoryBlock old;
+        juce::AudioProcessor::copyXmlToBinary (*xml, old);
+        UnzTableProcessor r;
+        r.setClockBpm (150.0);
+        r.setStateInformation (old.getData(), (int) old.getSize());
+        check (clampedHigh && nanDefault && q.getClockBpm() == 97.0 && r.getClockBpm() == 120.0,
+               "the tempo: 40-240 bpm, saved with the state (97 back), 120 from a 1.0 state");
+
+        // The editor: the tempo shows only on the clock, fits, and has an Info View entry.
+        {
+            std::unique_ptr<juce::AudioProcessorEditor> holder (hosted.p->createEditorIfNeeded());
+            auto* editor = dynamic_cast<UnzTableEditor*> (holder.get());
+            editor->refreshNow();
+            check (! editor->getTopBar().tempo.isVisible(), "in a host, no tempo in the top bar");
+            hosted.p->editorBeingDeleted (editor);
+        }
+        {
+            std::unique_ptr<juce::AudioProcessorEditor> holder (solo.p->createEditorIfNeeded());
+            auto* editor = dynamic_cast<UnzTableEditor*> (holder.get());
+            auto& bar = editor->getTopBar();
+            bool fits = true;
+            for (const int width : { UnzTableEditor::minWidth, UnzTableEditor::defaultWidth })
+            {
+                editor->setSize (width, UnzTableEditor::defaultHeight);
+                editor->refreshNow();
+                const auto t = editor->getLocalArea (&bar.tempo, bar.tempo.getLocalBounds());
+                const auto m = editor->getLocalArea (&bar.moodBar, bar.moodBar.getLocalBounds());
+                const auto e = editor->getLocalArea (&bar.exportHandle, bar.exportHandle.getLocalBounds());
+                fits = fits && bar.tempo.isVisible() && t.getWidth() == 72 && editor->getLocalBounds().contains (t)
+                    && ! t.intersects (m) && ! t.intersects (e) && m.getWidth() >= 140;
+            }
+            editor->setSize (UnzTableEditor::defaultWidth, UnzTableEditor::defaultHeight);
+            editor->refreshNow();
+            const auto centre = editor->getLocalArea (&bar.tempo, bar.tempo.getLocalBounds()).getCentre();
+            check (fits && editor->infoKeyAt (centre) == "ui.tempo" && bar.tempo.getTextFromValue (bar.tempo.getValue()) == "120 bpm",
+                   "on the clock, the tempo (\"120 bpm\") shows by the transport, fits at 720 and 860 px, and has an Info View entry");
+            bar.tempo.setValue (132.0, juce::sendNotificationSync);
+            check (solo.p->getClockBpm() == 132.0, "dragging it sets the clock's tempo");
+            bar.tempo.setValue (120.0, juce::sendNotificationSync);
+            snapshot (*editor, "editor-standalone", fixtures, out, update);
+            solo.p->editorBeingDeleted (editor);
+        }
+    }
+}
+
 int main (int argc, char** argv)
 {
     juce::ScopedJuceInitialiser_GUI gui;
@@ -1338,6 +1541,31 @@ int main (int argc, char** argv)
         snapshot (*editor, "editor-playing", fixtures, out, update);
         rig.p->editorBeingDeleted (editor);
     }
+    {
+        // The README's picture (docs/screenshot.png, copied by run_snapshot.sh --readme): a
+        // factory mood playing, the loop half in, at 2x for high-density screens. Not compared.
+        Rig rig;
+        std::unique_ptr<juce::AudioProcessorEditor> holder (rig.p->createEditorIfNeeded());
+        auto* editor = dynamic_cast<UnzTableEditor*> (holder.get());
+        auto& moods = rig.p->getMoods();
+        for (int i = 0; i < moods.getEntries().size(); ++i)
+            if (moods.getEntries()[i].name == "Glass Arpeggio")
+                moods.load (i);
+        rig.set (ids::bufferLength, 1.0f);   // 2 bars
+        rig.run (24.0, 512);
+        editor->refreshNow();
+        rig.set (ids::livMem, 40.0f);
+        rig.run (12.0, 512);
+        editor->refreshNow();
+        const auto image = editor->createComponentSnapshot (editor->getLocalBounds(), true, 2.0f);
+        const auto file = out.getChildFile ("readme.png");
+        file.deleteFile();
+        juce::FileOutputStream stream (file);
+        check (rig.p->getMoodName() == "Glass Arpeggio" && image.getWidth() == 2 * editor->getWidth()
+                   && juce::PNGImageFormat().writeImageToStream (image, stream),
+               "the README picture: Glass Arpeggio playing, at 2x (" + file.getFileName() + ")");
+        rig.p->editorBeingDeleted (editor);
+    }
 
     testParameters (fixtures.getParentDirectory(), argc > 3 && juce::String (argv[3]) == "--update-parameters");
     testEngine();
@@ -1349,6 +1577,8 @@ int main (int argc, char** argv)
     testTrace();
     testExport();
     testMoods();
+    testResyncParameter();
+    testClock (fixtures, out, update);
 
     std::cout << (failures == 0 ? "\nUnzTableSnapshot: all passed\n" : "\n*** UnzTableSnapshot: " + std::to_string (failures) + " failure(s)\n");
     return failures == 0 ? 0 : 1;

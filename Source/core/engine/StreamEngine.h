@@ -129,6 +129,7 @@ namespace unztable
                 generator.anchor (span.anchorPpq, ratio);
 
             generator.setRatio (ratio, span.startPpq);
+            generator.setResync (mood.clampedResyncBars() * span.barLength, span.startPpq);
 
             const double livMem = unit (mood.livMem);
             const bool recording = livMem <= 0.0;

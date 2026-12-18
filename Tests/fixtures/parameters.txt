@@ -74,3 +74,4 @@
 73 lengthRandom | Length Random | 2 steps | default Off | 0 .. 1
 74 bufferLength | Buffer Length | 5 steps | default 4 bars | 0 .. 4
 75 livMem | Liv-Mem | 2147483647 steps | default 0.0 % | 0 .. 100
+76 resync | Re-sync | 6 steps | default Off | 0 .. 5
