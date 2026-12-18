@@ -71,6 +71,12 @@ namespace unztable
             { 1, 4, 15.0f },   { 1, 32, 0.0f }, { 1, 6, 0.0f },   { 1, 2, 0.0f } }};
         double ratio = 1.0;
 
+        // Re-sync (v1.1, PLAN.md §10): every `resyncBars` bars (0: off) the stream lands on the
+        // downbeat, whatever Ratio and the values have done to it since. The bars are counted from
+        // the song's start (beat 0), as the memory's loop is.
+        static constexpr std::array<int, 6> resyncChoices { 0, 1, 2, 4, 8, 16 };
+        int resyncBars = 0;
+
         // C minor pentatonic over two octaves from C3 (Live's C3 is note 60).
         std::array<NoteSlot, numNoteSlots> notes {{
             { 60, 100.0f }, { 63, 100.0f }, { 65, 100.0f }, { 67, 100.0f }, { 70, 100.0f },
@@ -108,6 +114,7 @@ namespace unztable
         double livMem = 0.0;
 
         int clampedBufferBars() const noexcept { return std::clamp (bufferBars, 1, 16); }
+        int clampedResyncBars() const noexcept { return std::clamp (resyncBars, 0, 16); }
         bool isRecording() const noexcept { return unit (livMem) <= 0.0; }
 
         double clampedRatio() const noexcept

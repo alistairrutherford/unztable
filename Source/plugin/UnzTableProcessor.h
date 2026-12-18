@@ -62,6 +62,7 @@ namespace unztable
         //     <Memory>UZMEM 1 …</Memory>  the buffer (MemoryBuffer::serialize)
         //     <UI width=… height=… skin=…/>  the editor's own preferences (Phase 5)
         //     <Export bars="4" source="live"/>  Export's length and source (Phase 6)
+        //     <Clock bpm="120"/>          the internal clock's tempo (1.1; 120 if missing)
         //     <Mood name="…"><PARAM id=… value=…/>…</Mood>  the mood loaded last and its values,
         //                                 so "edited" survives a reload (Phase 8)
         //   </UnzTable>
@@ -120,6 +121,20 @@ namespace unztable
         // set.
         juce::File writeExport (juce::String& error);
         int getExportBars() const noexcept { return exportBars; }
+
+        // The internal clock (v1.1, PLAN.md §10, question 5): in the Standalone, which has no host
+        // transport, the stream runs on its own clock in 4/4 at this tempo (saved in the state),
+        // from bar 1 whenever Play turns on. In a host it never runs: the stream plays only with
+        // the transport. usesInternalClock: as of the last block.
+        static constexpr double minClockBpm = 40.0, maxClockBpm = 240.0, defaultClockBpm = 120.0;
+        double getClockBpm() const noexcept { return clockBpm.load (std::memory_order_relaxed); }
+        void setClockBpm (double bpm) noexcept
+        {
+            clockBpm.store (std::isfinite (bpm) ? juce::jlimit (minClockBpm, maxClockBpm, bpm) : defaultClockBpm, std::memory_order_relaxed);
+        }
+        bool usesInternalClock() const noexcept { return internalClockRunning.load (std::memory_order_relaxed); }
+        bool internalClockAllowed() const noexcept { return clockAllowed.load (std::memory_order_relaxed); }
+        void setInternalClockAllowed (bool allowed) noexcept { clockAllowed.store (allowed, std::memory_order_relaxed); }   // tests
         void setExportBars (int bars) noexcept { exportBars = juce::jlimit (ExportRequest::minBars, ExportRequest::maxBars, bars); }
         bool exportsBuffer() const noexcept { return exportBuffer; }
         void setExportsBuffer (bool buffer) noexcept { exportBuffer = buffer; }
@@ -150,7 +165,7 @@ namespace unztable
     private:
         static BusesProperties makeBuses();
         void run (juce::AudioBuffer<float>&, juce::MidiBuffer&, bool bypassed);
-        Transport readTransport() const;
+        Transport readTransport (bool& hasPosition) const;   // hasPosition: a host transport (a ppq position)
 
         juce::AudioProcessorValueTreeState parameters;
         ParameterReader reader;
@@ -164,6 +179,9 @@ namespace unztable
         std::array<TraceNote, traceCapacity> trace {};
         void pushTrace (const Transport&, int numSamples);
         int exportBars = 4;
+        std::atomic<double> clockBpm { defaultClockBpm };
+        std::atomic<bool> clockAllowed { false }, internalClockRunning { false };
+        double clockPpq = 0.0;   // audio thread
         bool exportBuffer = false;
         uint64_t exportSeed = 0;
 

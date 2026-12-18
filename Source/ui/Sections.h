@@ -116,15 +116,19 @@ namespace unztable::ui
     public:
         TopBar (UnzTableProcessor&, const Style&, std::function<void()> onReseed, std::function<void()> onSkin);
 
-        void setState (bool streamPlaying, bool transportPlaying, float outLight, const juce::String& skinName);
+        // internalClock: the Standalone's own clock is in use, so the tempo shows.
+        void setState (bool streamPlaying, bool transportPlaying, float outLight, const juce::String& skinName,
+                       bool internalClock = false);
         void paint (juce::Graphics&) override;
         void resized() override;
 
         juce::TextButton reseed { "Reseed" }, skin { "Dark" };
         ExportHandle exportHandle;
         MoodBar moodBar;
+        juce::Slider tempo;   // the internal clock's tempo (Standalone only)
 
     private:
+        UnzTableProcessor& processor;
         const Style& style;
         bool stream = false, transport = false, showVersion = true;
         float light = 0.0f;
@@ -140,7 +144,7 @@ namespace unztable::ui
         void refresh() { slots.refresh(); }
 
         SlotRow slots;
-        ParamControl ratio;
+        ParamControl ratio, resync;
     };
 
     class PitchPanel : public Panel

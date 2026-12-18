@@ -20,12 +20,14 @@ namespace unztable
     {
         output.ensureSize (midiCapacity);
         setLoadedMood (MoodLibrary::factoryTree (0), "Init");
+        clockAllowed.store (wrapperType == wrapperType_Standalone, std::memory_order_relaxed);
     }
 
     void UnzTableProcessor::prepareToPlay (double, int)
     {
         output.ensureSize (midiCapacity);
         engine->requestReset();   // a new sample rate or a restart: end every note, start over
+        clockPpq = 0.0;
     }
 
     bool UnzTableProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -45,17 +47,21 @@ namespace unztable
         run (buffer, midi, true);
     }
 
-    Transport UnzTableProcessor::readTransport() const
+    Transport UnzTableProcessor::readTransport (bool& hasPosition) const
     {
         Transport t;
         t.sampleRate = getSampleRate() > 0.0 ? getSampleRate() : 44100.0;
+        hasPosition = false;
         auto* ph = getPlayHead();
         if (ph == nullptr)
             return t;
         const auto pos = ph->getPosition();
         if (! pos.hasValue())
             return t;
+        // A transport has a musical position. JUCE's Standalone player gives a position with only
+        // the time in samples (no ppq, no tempo, never playing): that is no transport.
         const auto ppq = pos->getPpqPosition();
+        hasPosition = ppq.hasValue();
         t.playing = pos->getIsPlaying() && ppq.hasValue();
         t.ppq = ppq.orFallback (0.0);
         if (const auto bpm = pos->getBpm(); bpm.hasValue() && *bpm > 0.0)
@@ -105,8 +111,23 @@ namespace unztable
         if (reader.keysInput())
             keys.applyTo (mood);
 
-        // The stream: stopped when the transport is, when Play is off and when bypassed.
-        Transport t = readTransport();
+        // The stream: stopped when the transport is, when Play is off and when bypassed. With no
+        // transport in the Standalone, the internal clock: running while Play is on, from bar 1.
+        bool hasPosition = false;
+        Transport t = readTransport (hasPosition);
+        const bool internal = ! hasPosition && clockAllowed.load (std::memory_order_relaxed);
+        internalClockRunning.store (internal, std::memory_order_relaxed);
+        if (internal)
+        {
+            t.bpm = getClockBpm();
+            t.numerator = t.denominator = 4;
+            t.playing = ! bypassed && reader.play();
+            if (! t.playing)
+                clockPpq = 0.0;
+            t.ppq = clockPpq;
+            t.hasBarStart = true;
+            t.barStartPpq = std::floor (clockPpq / 4.0) * 4.0;
+        }
         transportPlaying.store (t.playing, std::memory_order_relaxed);
         hostBpm.store (t.bpm, std::memory_order_relaxed);
         hostNumerator.store (t.numerator, std::memory_order_relaxed);
@@ -114,6 +135,8 @@ namespace unztable
         if (bypassed || ! reader.play())
             t.playing = false;
         engine->process (t, numSamples, mood, events);
+        if (internal && t.playing)
+            clockPpq += numSamples / t.samplesPerBeat();
         streamPlaying.store (t.playing, std::memory_order_relaxed);
         if (t.playing)
         {
@@ -396,6 +419,7 @@ namespace unztable
         auto* exportXml = xml.createNewChildElement ("Export");
         exportXml->setAttribute ("bars", exportBars);
         exportXml->setAttribute ("source", exportBuffer ? "buffer" : "live");
+        xml.createNewChildElement ("Clock")->setAttribute ("bpm", getClockBpm());
         if (auto mood = loadedMoodTree().createXml())
             xml.addChildElement (mood.release());
         copyXmlToBinary (xml, destData);
@@ -434,6 +458,8 @@ namespace unztable
         const auto* exportXml = xml->getChildByName ("Export");
         setExportBars (exportXml != nullptr ? exportXml->getIntAttribute ("bars", 4) : 4);
         setExportsBuffer (exportXml != nullptr && exportXml->getStringAttribute ("source") == "buffer");
+        const auto* clockXml = xml->getChildByName ("Clock");
+        setClockBpm (clockXml != nullptr ? clockXml->getDoubleAttribute ("bpm", defaultClockBpm) : defaultClockBpm);
         if (auto* moodXml = xml->getChildByName ("Mood"))
         {
             const auto mood = juce::ValueTree::fromXml (*moodXml);

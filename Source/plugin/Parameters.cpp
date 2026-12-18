@@ -97,6 +97,11 @@ namespace unztable
         v.emplace_back (ids::delayDry, (float) (int) m.delayDry);
         v.emplace_back (ids::length, (float) (juce::jlimit (Mood::minLength, 1.0, m.length) * 100.0));
         v.emplace_back (ids::lengthRandom, m.lengthRandom ? 1.0f : 0.0f);
+        int resyncIndex = 0;
+        for (size_t i = 0; i < Mood::resyncChoices.size(); ++i)
+            if (Mood::resyncChoices[i] == m.clampedResyncBars())
+                resyncIndex = (int) i;
+        v.emplace_back (ids::resync, (float) resyncIndex);
         jassert ((int) v.size() == moodParameterCount);
         return v;
     }
@@ -170,6 +175,12 @@ namespace unztable
         layout.add (std::make_unique<Choice> (pid (ids::bufferLength), "Buffer Length", bars, barsIndex));
         layout.add (percent (ids::livMem, "Liv-Mem", (float) d.livMem * 100.0f));
 
+        // Appended in v1.1 (the list is frozen; PLAN.md §4, §10).
+        juce::StringArray resync;
+        for (const int b : Mood::resyncChoices)
+            resync.add (b == 0 ? juce::String ("Off") : juce::String (b) + (b == 1 ? " bar" : " bars"));
+        layout.add (std::make_unique<Choice> (juce::ParameterID { ids::resync, 2 }, "Re-sync", resync, 0));   // version hint 2: new in 1.1
+
         return layout;
     }
 
@@ -212,6 +223,7 @@ namespace unztable
         lengthRandom_ = raw (ids::lengthRandom);
         bufferLength_ = raw (ids::bufferLength);
         livMem_ = raw (ids::livMem);
+        resync_ = raw (ids::resync);
     }
 
     void ParameterReader::readInto (Mood& m) const noexcept
@@ -243,5 +255,6 @@ namespace unztable
         m.lengthRandom = on (lengthRandom_);
         m.bufferBars = Mood::bufferBarChoices[(size_t) juce::jlimit (0, (int) Mood::bufferBarChoices.size() - 1, getInt (bufferLength_))];
         m.livMem = get (livMem_) / 100.0;
+        m.resyncBars = Mood::resyncChoices[(size_t) juce::jlimit (0, (int) Mood::resyncChoices.size() - 1, getInt (resync_))];
     }
 }
